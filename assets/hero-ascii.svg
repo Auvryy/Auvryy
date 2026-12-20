@@ -1,0 +1,76 @@
+<svg width="900" height="404" viewBox="0 0 900 404" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .ascii { font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .bar { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; font-size: 12px; font-weight: 500; fill: #8E8E93; }
+    .prompt { font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #F5F5F7; }
+    .prompt-acc { fill: #F0C4D1; }
+    .key { font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 12.5px; font-weight: 600; fill: #F0C4D1; }
+    .val { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 400; fill: #E5E5EA; }
+    .dim { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 11px; fill: #636366; }
+
+    @keyframes blinkCursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .cursor { animation: blinkCursor 1.1s steps(1) infinite; }
+
+    @keyframes eyesOpen { 0%, 92% { opacity: 1; } 93%, 98% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes eyesClosed { 0%, 92% { opacity: 0; } 93%, 98% { opacity: 1; } 99%, 100% { opacity: 0; } }
+    .eyes-open { animation: eyesOpen 4.2s steps(1) infinite; }
+    .eyes-blink { opacity: 0; animation: eyesClosed 4.2s steps(1) infinite; }
+  </style>
+
+  <!-- Apple Dark Window -->
+  <rect x="1" y="1" width="898" height="402" rx="18" fill="#111113" stroke="#2C2C2E" stroke-width="1.2"/>
+
+  <!-- Top Window Bar -->
+  <path d="M2 19 C2 9.6 9.6 2 19 2 H881 C890.4 2 898 9.6 898 19 V42 H2 Z" fill="#1C1C1E"/>
+  <line x1="2" y1="42" x2="898" y2="42" stroke="#2C2C2E" stroke-width="1"/>
+
+  <!-- Traffic Lights -->
+  <circle cx="24" cy="22" r="5.5" fill="#FF5F57"/>
+  <circle cx="42" cy="22" r="5.5" fill="#FEBC2E"/>
+  <circle cx="60" cy="22" r="5.5" fill="#28C840"/>
+
+  <!-- Dynamic-Island-style Title Pill -->
+  <rect x="348" y="10" width="204" height="24" rx="12" fill="#0B0B0D" stroke="#2C2C2E" stroke-width="0.8"/>
+  <text x="450" y="26" text-anchor="middle" class="bar">auvryy@arch — fastfetch</text>
+
+  <!-- Right Status -->
+  <text x="876" y="26" text-anchor="end" class="dim">synced 2026-12-20</text>
+
+  <!-- Left: Cute Evernight Chibi ASCII -->
+  <rect x="18" y="54" width="376" height="332" rx="12" fill="#0B0B0D" stroke="#232326" stroke-width="1"/>
+  <text x="36" y="92" class="ascii" xml:space="preserve"><tspan fill="#8BBCE8">        *</tspan><tspan fill="#F0C4D1">          .         </tspan><tspan fill="#C83E5B">+</tspan></text>
+<text x="36" y="109" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">             .-&quot;&quot;&quot;&quot;&quot;&quot;&quot;&quot;-.     </tspan><tspan fill="#8BBCE8">*</tspan></text>
+<text x="36" y="126" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">           .&#x27;  _  __  _  &#x27;.</tspan><tspan fill="#C83E5B">  /\</tspan></text>
+<text x="36" y="143" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">          /  .&#x27; \/  \/ &#x27;.  \</tspan><tspan fill="#C83E5B">&gt;&lt;</tspan></text>
+<text x="36" y="160" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">         /  /            \  \</tspan></text>
+<text x="36" y="177" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  |   </tspan><tspan fill="#F5F5F7">/</tspan><tspan fill="#F0C4D1">\/</tspan><tspan fill="#F5F5F7">\  /</tspan><tspan fill="#F0C4D1">\/</tspan><tspan fill="#F5F5F7">\</tspan><tspan fill="#F0C4D1">  |  |</tspan></text>
+<g class="eyes-open">
+<text x="36" y="194" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  |  </tspan><tspan fill="#F5F5F7">|  </tspan><tspan fill="#C83E5B">●</tspan><tspan fill="#F5F5F7">    </tspan><tspan fill="#C83E5B">●</tspan><tspan fill="#F5F5F7">  |</tspan><tspan fill="#F0C4D1">  |  |</tspan></text>
+<text x="36" y="211" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  |  </tspan><tspan fill="#F5F5F7">| </tspan><tspan fill="#E598AD">,,</tspan><tspan fill="#F5F5F7">  </tspan><tspan fill="#F5F5F7">v</tspan><tspan fill="#F5F5F7">   </tspan><tspan fill="#E598AD">,,</tspan><tspan fill="#F5F5F7">|</tspan><tspan fill="#F0C4D1">  |  |</tspan></text>
+</g>
+<g class="eyes-blink">
+<text x="36" y="194" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  |  </tspan><tspan fill="#F5F5F7">|  </tspan><tspan fill="#C83E5B">-</tspan><tspan fill="#F5F5F7">    </tspan><tspan fill="#C83E5B">-</tspan><tspan fill="#F5F5F7">  |</tspan><tspan fill="#F0C4D1">  |  |</tspan></text>
+<text x="36" y="211" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  |  </tspan><tspan fill="#F5F5F7">| </tspan><tspan fill="#E598AD">,,</tspan><tspan fill="#F5F5F7">  </tspan><tspan fill="#F5F5F7">w</tspan><tspan fill="#F5F5F7">   </tspan><tspan fill="#E598AD">,,</tspan><tspan fill="#F5F5F7">|</tspan><tspan fill="#F0C4D1">  |  |</tspan></text>
+</g>
+<text x="36" y="228" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">        |  \  </tspan><tspan fill="#F5F5F7">\          /</tspan><tspan fill="#F0C4D1">  /  |</tspan></text>
+<text x="36" y="245" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">         \  &#x27;._</tspan><tspan fill="#F5F5F7">&#x27;--------&#x27;</tspan><tspan fill="#F0C4D1">_.&#x27;  /</tspan></text>
+<text x="36" y="262" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">          &#x27;._   </tspan><tspan fill="#6E6A86">/</tspan><tspan fill="#C83E5B">&gt;&lt;</tspan><tspan fill="#6E6A86">\</tspan><tspan fill="#F0C4D1">   _.&#x27;</tspan></text>
+<text x="36" y="279" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">            / </tspan><tspan fill="#6E6A86">/  </tspan><tspan fill="#C83E5B">/\</tspan><tspan fill="#6E6A86">  \</tspan><tspan fill="#F0C4D1"> \</tspan></text>
+<text x="36" y="296" class="ascii" xml:space="preserve"><tspan fill="#F0C4D1">           / </tspan><tspan fill="#6E6A86">|   </tspan><tspan fill="#F5F5F7">||</tspan><tspan fill="#6E6A86">   |</tspan><tspan fill="#F0C4D1"> \   </tspan><tspan fill="#8BBCE8">.</tspan></text>
+<text x="36" y="313" class="ascii" xml:space="preserve"><tspan fill="#6E6A86">            /__/</tspan><tspan fill="#C83E5B">|</tspan><tspan fill="#6E6A86">____</tspan><tspan fill="#C83E5B">|</tspan><tspan fill="#6E6A86">\__\</tspan></text>
+<text x="36" y="330" class="ascii" xml:space="preserve"><tspan fill="#6E6A86">              </tspan><tspan fill="#F5F5F7">||    ||</tspan></text>
+<text x="36" y="347" class="ascii" xml:space="preserve"><tspan fill="#C83E5B">              ^^    ^^</tspan></text>
+
+  <!-- Right: Fastfetch Header + Info -->
+  <text x="416" y="76" class="prompt">auvryy<tspan class="prompt-acc">@</tspan>archlinux</text>
+  <line x1="416" y1="86" x2="862" y2="86" stroke="#2C2C2E" stroke-width="1"/>
+
+  <text x="416" y="106" class="key">name</text><text x="510" y="106" class="val">Andy Gabriel Sarne</text><text x="416" y="128" class="key">school</text><text x="510" y="128" class="val">BSIT @ LSPU · Laguna, PH</text><text x="416" y="150" class="key">focus</text><text x="510" y="150" class="val">Full-Stack · Mobile · Systems</text><text x="416" y="172" class="key">builds</text><text x="510" y="172" class="val">snarx · xagy · BagooPH · SuriOS</text><text x="416" y="194" class="key">os</text><text x="510" y="194" class="val">Arch Linux</text><text x="416" y="216" class="key">editor</text><text x="510" y="216" class="val">Neovim</text><line x1="416" y1="233" x2="862" y2="233" stroke="#2C2C2E" stroke-width="1"/><text x="416" y="252" class="key">repos</text><text x="510" y="252" class="val">28 public</text><text x="416" y="274" class="key">stars</text><text x="510" y="274" class="val">8</text><text x="416" y="296" class="key">followers</text><text x="510" y="296" class="val">10</text><text x="416" y="318" class="key">langs</text><text x="510" y="318" class="val">TypeScript 30% · Dart 26% · PHP 17% · HTML 9%</text>
+
+  <!-- Color Swatches -->
+  <rect x="416" y="346" width="18" height="10" rx="3" fill="#1C1C1E"/><rect x="442" y="346" width="18" height="10" rx="3" fill="#C83E5B"/><rect x="468" y="346" width="18" height="10" rx="3" fill="#F0C4D1"/><rect x="494" y="346" width="18" height="10" rx="3" fill="#8BBCE8"/><rect x="520" y="346" width="18" height="10" rx="3" fill="#5E5CE6"/><rect x="546" y="346" width="18" height="10" rx="3" fill="#64D2FF"/><rect x="572" y="346" width="18" height="10" rx="3" fill="#30D158"/><rect x="598" y="346" width="18" height="10" rx="3" fill="#F5F5F7"/>
+
+  <!-- Prompt + Blinking Cursor -->
+  <text x="416" y="382" class="dim">~ $ <tspan fill="#E5E5EA">nvim .</tspan></text>
+  <rect x="490" y="371" width="7" height="13" rx="1" fill="#F0C4D1" class="cursor"/>
+</svg>
