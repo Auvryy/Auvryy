@@ -4,7 +4,7 @@
 
 <br />
 
-<a href="https://portfolio-v2-ecru-phi.vercel.app"><img src="https://img.shields.io/badge/Portfolio-1C1C1E?style=for-the-badge&logo=vercel&logoColor=F5F5F7" alt="Portfolio" /></a>
+<a href="https://auvryy.github.io/auvry/"><img src="https://img.shields.io/badge/Portfolio-1C1C1E?style=for-the-badge&logo=githubpages&logoColor=F5F5F7" alt="Portfolio" /></a>
 <a href="https://linkedin.com/in/andy-sarne"><img src="https://img.shields.io/badge/LinkedIn-1C1C1E?style=for-the-badge&logoColor=F5F5F7" alt="LinkedIn" /></a>
 <a href="mailto:sarneandy6@gmail.com"><img src="https://img.shields.io/badge/Email-1C1C1E?style=for-the-badge&logo=gmail&logoColor=F0C4D1" alt="Email" /></a>
 
