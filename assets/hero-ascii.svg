@@ -34,7 +34,7 @@
   <text x="450" y="26" text-anchor="middle" class="bar">auvryy@arch — fastfetch</text>
 
   <!-- Right Status -->
-  <text x="876" y="26" text-anchor="end" class="dim">synced 2026-12-24</text>
+  <text x="876" y="26" text-anchor="end" class="dim">synced 2026-12-25</text>
 
   <!-- Left: Cute Evernight Chibi ASCII -->
   <rect x="18" y="54" width="376" height="332" rx="12" fill="#0B0B0D" stroke="#232326" stroke-width="1"/>
