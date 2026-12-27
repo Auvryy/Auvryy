@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/hero-ascii.svg" alt="auvryy@archlinux — fastfetch" width="100%" />
+<a href="https://auvryy.github.io/auvry/"><img src="./assets/portfolio-reel.gif" alt="Auvry portfolio reel" width="48%" /></a>&nbsp;&nbsp;<img src="./assets/hero-ascii.svg" alt="Auvryy live activity" width="48%" />
 
 <br />
 

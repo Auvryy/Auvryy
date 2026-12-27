@@ -1,203 +1,461 @@
 #!/usr/bin/env python3
-"""Generate an Apple-minimal cute blinking Evernight chibi ASCII + live fastfetch SVG."""
+"""Generate a frameless monochrome minimal SVG panel (440x294) with live GitHub activity for Auvryy."""
 
 import json
 import os
+import subprocess
+import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "Auvryy")
-TOKEN = os.environ.get("GITHUB_TOKEN", "")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT_PATH = os.path.join(ROOT, "assets", "hero-ascii.svg")
 
+IGNORED_LANGS = {
+    "HTML",
+    "CSS",
+    "SCSS",
+    "Blade",
+    "Shell",
+    "Dockerfile",
+    "Makefile",
+    "Nix",
+    "Batchfile",
+    "PowerShell",
+    "Procfile",
+}
 
-def gh_get(url: str):
-    headers = {"User-Agent": "Auvryy-Fastfetch-Generator", "Accept": "application/vnd.github+json"}
-    if TOKEN:
-        headers["Authorization"] = f"Bearer {TOKEN}"
+GRAPHQL_QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    name
+    login
+    repositories(
+      first: 100
+      ownerAffiliations: OWNER
+      isFork: false
+      privacy: PUBLIC
+      orderBy: { field: PUSHED_AT, direction: DESC }
+    ) {
+      totalCount
+      nodes {
+        name
+        pushedAt
+        primaryLanguage { name }
+        languages(first: 8, orderBy: { field: SIZE, direction: DESC }) {
+          edges {
+            size
+            node { name }
+          }
+        }
+      }
+    }
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def resolve_token() -> str:
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        return token
+    try:
+        out = subprocess.check_output(
+            ["gh", "auth", "token"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        ).strip()
+        if out:
+            return out
+    except (FileNotFoundError, subprocess.SubprocessError):
+        pass
+    return ""
+
+
+def gh_rest(url: str, token: str):
+    headers = {
+        "User-Agent": "Auvryy-Profile-Generator",
+        "Accept": "application/vnd.github+json",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def fetch_stats():
-    user = gh_get(f"https://api.github.com/users/{USERNAME}")
-    repos = gh_get(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&type=owner")
+def gh_graphql(query: str, variables: dict, token: str):
+    payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=payload,
+        headers={
+            "User-Agent": "Auvryy-Profile-Generator",
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+        if body.get("errors"):
+            raise RuntimeError(str(body["errors"]))
+        return body["data"]["user"]
+
+
+def format_short_date(iso_str: str) -> str:
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        return dt.strftime("%b %d")
+    except ValueError:
+        return ""
+
+
+def truncate(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "…"
+
+
+def build_lang_shares(lang_weights: dict) -> list[tuple[str, float]]:
+    total = sum(lang_weights.values())
+    if total <= 0:
+        return [("TypeScript", 40.0), ("Dart", 25.0), ("PHP", 20.0), ("Rust", 15.0)]
+    ranked = sorted(lang_weights.items(), key=lambda kv: -kv[1])
+    top = ranked[:4]
+    top_sum = sum(v for _, v in top)
+    rest = total - top_sum
+    shares = [(name, (val / total) * 100.0) for name, val in top]
+    if rest > 0 and (rest / total) * 100.0 >= 1.0:
+        shares.append(("Other", (rest / total) * 100.0))
+    return shares
+
+
+def fetch_stats() -> dict:
+    token = resolve_token()
+
+    if token:
+        try:
+            user = gh_graphql(GRAPHQL_QUERY, {"login": USERNAME}, token)
+            repos_block = user["repositories"]
+            nodes = repos_block["nodes"]
+            public_repos = repos_block["totalCount"]
+
+            recent_repos = []
+            lang_bytes = {}
+            for repo in nodes:
+                if repo["name"].lower() == USERNAME.lower():
+                    continue
+                if len(recent_repos) < 3:
+                    recent_repos.append(
+                        {
+                            "name": repo["name"],
+                            "lang": (repo.get("primaryLanguage") or {}).get("name") or "Code",
+                            "date": format_short_date(repo.get("pushedAt") or ""),
+                        }
+                    )
+                for edge in repo["languages"]["edges"]:
+                    lname = edge["node"]["name"]
+                    if lname in IGNORED_LANGS:
+                        continue
+                    lang_bytes[lname] = lang_bytes.get(lname, 0) + edge["size"]
+
+            cal = user["contributionsCollection"]["contributionCalendar"]
+            weeks = cal["weeks"][-16:]
+            weekly_counts = [
+                sum(d["contributionCount"] for d in w["contributionDays"])
+                for w in weeks
+            ]
+            total_contribs = cal["totalContributions"]
+
+            return {
+                "public_repos": public_repos,
+                "total_contributions": total_contribs,
+                "contrib_label": "/ yr",
+                "weekly_counts": weekly_counts,
+                "recent_repos": recent_repos,
+                "lang_shares": build_lang_shares(lang_bytes),
+            }
+        except (urllib.error.URLError, RuntimeError, KeyError) as exc:
+            print(f"GraphQL fallback to REST: {exc}")
+
+    user = gh_rest(f"https://api.github.com/users/{USERNAME}", token)
+    repos = gh_rest(
+        f"https://api.github.com/users/{USERNAME}/repos?per_page=100&type=owner&sort=pushed",
+        token,
+    )
+    events = gh_rest(
+        f"https://api.github.com/users/{USERNAME}/events/public?per_page=100",
+        token,
+    )
 
     own_repos = [r for r in repos if not r.get("fork")]
-    total_stars = sum(r.get("stargazers_count", 0) for r in own_repos)
     public_repos = user.get("public_repos", len(own_repos))
-    followers = user.get("followers", 0)
 
+    recent_repos = []
     lang_counts = {}
     for r in own_repos:
+        if r["name"].lower() == USERNAME.lower():
+            continue
+        if len(recent_repos) < 3:
+            recent_repos.append(
+                {
+                    "name": r["name"],
+                    "lang": r.get("language") or "Code",
+                    "date": format_short_date(r.get("pushed_at") or ""),
+                }
+            )
         lang = r.get("language")
-        if lang:
+        if lang and lang not in IGNORED_LANGS:
             lang_counts[lang] = lang_counts.get(lang, 0) + 1
 
-    total_lang_repos = sum(lang_counts.values()) or 1
-    top_langs = sorted(lang_counts.items(), key=lambda x: -x[1])[:4]
-    top_langs_str = " · ".join(
-        f"{name} {round((count / total_lang_repos) * 100)}%"
-        for name, count in top_langs
-    )
+    now = datetime.now(timezone.utc)
+    weekly_counts = [0] * 16
+    for ev in events:
+        created = ev.get("created_at")
+        if not created:
+            continue
+        dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+        delta_weeks = int((now - dt) // timedelta(days=7))
+        if 0 <= delta_weeks < 16:
+            weekly_counts[15 - delta_weeks] += 1
 
     return {
         "public_repos": public_repos,
-        "total_stars": total_stars,
-        "followers": followers,
-        "top_langs_str": top_langs_str,
-        "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "total_contributions": sum(weekly_counts),
+        "contrib_label": "events",
+        "weekly_counts": weekly_counts,
+        "recent_repos": recent_repos,
+        "lang_shares": build_lang_shares(lang_counts),
     }
 
 
-def render_chibi_svg() -> str:
-    # Palette
-    H = "#F0C4D1"  # pale pink hair
-    R = "#C83E5B"  # crimson ribbon / eyes / accent
-    F = "#F5F5F7"  # face / highlights
-    B = "#E598AD"  # soft blush
-    D = "#6E6A86"  # dark dress outline
-    I = "#8BBCE8"  # soft ice star accent
+def render_bars(weekly_counts: list[int]) -> str:
+    counts = weekly_counts[-16:]
+    if len(counts) < 16:
+        counts = [0] * (16 - len(counts)) + counts
 
-    # Each line is a list of (color, text) tuples for crisp, clean alignment
-    common_top = [
-        [(I, "        *"), (H, "          .         "), (R, "+")],
-        [(H, "             .-\"\"\"\"\"\"\"\"-.     "), (I, "*")],
-        [(H, "           .'  _  __  _  '."), (R, "  /\\")],
-        [(H, "          /  .' \\/  \\/ '.  \\"), (R, "><")],
-        [(H, "         /  /            \\  \\")],
-        [(H, "        |  |   "), (F, "/"), (H, "\\/"), (F, "\\  /"), (H, "\\/"), (F, "\\"), (H, "  |  |")],
-    ]
+    peak = max(counts) or 1
+    x0 = 14.0
+    y_base = 114
+    max_h = 32
+    bar_w = 18.0
+    gap = (420.0 - 16 * bar_w) / 15.0  # Exact 420px span: 14 -> 434
+    parts = []
 
-    eyes_open = [
-        [(H, "        |  |  "), (F, "|  "), (R, "●"), (F, "    "), (R, "●"), (F, "  |"), (H, "  |  |")],
-        [(H, "        |  |  "), (F, "| "), (B, ",,"), (F, "  "), (F, "v"), (F, "   "), (B, ",,"), (F, "|"), (H, "  |  |")],
-    ]
-    eyes_blink = [
-        [(H, "        |  |  "), (F, "|  "), (R, "-"), (F, "    "), (R, "-"), (F, "  |"), (H, "  |  |")],
-        [(H, "        |  |  "), (F, "| "), (B, ",,"), (F, "  "), (F, "w"), (F, "   "), (B, ",,"), (F, "|"), (H, "  |  |")],
-    ]
+    for i, count in enumerate(counts):
+        bx = x0 + i * (bar_w + gap)
+        ratio = count / peak
+        scaled = (ratio ** 0.62) if count > 0 else 0.0
+        bh = max(4, round(scaled * max_h)) if count > 0 else 2
+        by = y_base - bh
 
-    common_bottom = [
-        [(H, "        |  \\  "), (F, "\\          /"), (H, "  /  |")],
-        [(H, "         \\  '._"), (F, "'--------'"), (H, "_.'  /")],
-        [(H, "          '._   "), (D, "/"), (R, "><"), (D, "\\"), (H, "   _.'")],
-        [(H, "            / "), (D, "/  "), (R, "/\\"), (D, "  \\"), (H, " \\")],
-        [(H, "           / "), (D, "|   "), (F, "||"), (D, "   |"), (H, " \\   "), (I, ".")],
-        [(D, "            /__/"), (R, "|"), (D, "____"), (R, "|"), (D, "\\__\\")],
-        [(D, "              "), (F, "||    ||")],
-        [(R, "              ^^    ^^")],
-    ]
+        if count == 0:
+            cls = "t0"
+        elif ratio >= 0.70:
+            cls = "t4"
+        elif ratio >= 0.32:
+            cls = "t3"
+        elif ratio >= 0.10:
+            cls = "t2"
+        else:
+            cls = "t1"
 
-    def build_lines(rows, y_start):
-        out = []
-        for idx, segs in enumerate(rows):
-            ty = y_start + idx * 17
-            tspans = "".join(f'<tspan fill="{c}">{escape(t)}</tspan>' for c, t in segs)
-            out.append(f'<text x="36" y="{ty}" class="ascii" xml:space="preserve">{tspans}</text>')
-        return "\n".join(out)
+        parts.append(
+            f'<rect x="{bx:.1f}" y="{by}" width="{bar_w:.0f}" height="{bh}" rx="1" class="{cls}"/>'
+        )
+    return "\n    ".join(parts)
 
-    top_svg = build_lines(common_top, 92)
-    open_svg = f'<g class="eyes-open">\n{build_lines(eyes_open, 92 + 6 * 17)}\n</g>'
-    blink_svg = f'<g class="eyes-blink">\n{build_lines(eyes_blink, 92 + 6 * 17)}\n</g>'
-    bot_svg = build_lines(common_bottom, 92 + 8 * 17)
 
-    return f"{top_svg}\n{open_svg}\n{blink_svg}\n{bot_svg}"
+def render_recent_repos(recent_repos: list[dict]) -> str:
+    rows = []
+    y = 166
+    for repo in recent_repos[:3]:
+        name = escape(truncate(repo["name"], 20))
+        lang = escape(truncate(repo["lang"], 12))
+        date = escape(repo["date"])
+        rows.append(
+            f'<text x="14" y="{y}" class="repo-name">{name}</text>'
+            f'<text x="366" y="{y}" text-anchor="end" class="repo-lang">{lang}</text>'
+            f'<text x="434" y="{y}" text-anchor="end" class="repo-date">{date}</text>'
+        )
+        y += 18
+    return "\n    ".join(rows)
+
+
+def render_lang_bar(lang_shares: list[tuple[str, float]]) -> tuple[str, str]:
+    classes = ["t4", "t3", "t2", "t1", "t0"]
+    x0 = 14.0
+    total_w = 420.0
+    gap = 2.5
+    usable_w = total_w - gap * max(0, len(lang_shares) - 1)
+
+    bar_parts = []
+    legend_parts = []
+    cursor_x = x0
+    legend_x = x0
+
+    for i, (name, pct) in enumerate(lang_shares):
+        cls = classes[i % len(classes)]
+        seg_w = max(6.0, (pct / 100.0) * usable_w)
+        if i == len(lang_shares) - 1:
+            seg_w = max(6.0, (x0 + total_w) - cursor_x)
+
+        bar_parts.append(
+            f'<rect x="{cursor_x:.1f}" y="226" width="{seg_w:.1f}" height="4" rx="1" class="{cls}"/>'
+        )
+        cursor_x += seg_w + gap
+
+        if i < 4:
+            pct_text = f"{round(pct)}%"
+            legend_parts.append(
+                f'<rect x="{legend_x:.1f}" y="241" width="6" height="6" rx="1" class="{cls}"/>'
+                f'<text x="{legend_x + 11:.1f}" y="248" class="legend-name">{escape(name)}'
+                f'<tspan class="legend-pct" dx="5">{pct_text}</tspan></text>'
+            )
+            legend_x += 11 + (len(name) + len(pct_text)) * 6.7 + 22
+
+    return "\n    ".join(bar_parts), "\n    ".join(legend_parts)
 
 
 def render_svg(stats: dict) -> str:
-    rows = [
-        ("name", "Andy Gabriel Sarne"),
-        ("school", "BSIT @ LSPU · Laguna, PH"),
-        ("focus", "Full-Stack · Mobile · Systems"),
-        ("builds", "snarx · xagy · BagooPH · SuriOS"),
-        ("os", "Arch Linux"),
-        ("editor", "Neovim"),
-        ("---", ""),
-        ("repos", f"{stats['public_repos']} public"),
-        ("stars", str(stats["total_stars"])),
-        ("followers", str(stats["followers"])),
-        ("langs", stats["top_langs_str"]),
-    ]
+    bars_svg = render_bars(stats["weekly_counts"])
+    recent_svg = render_recent_repos(stats["recent_repos"])
+    lang_bar_svg, lang_legend_svg = render_lang_bar(stats["lang_shares"])
+    contribs_fmt = f"{stats['total_contributions']:,}"
+    repos_count = stats["public_repos"]
 
-    info_lines = []
-    y = 106
-    for k, v in rows:
-        if k == "---":
-            info_lines.append(f'<line x1="416" y1="{y - 5}" x2="862" y2="{y - 5}" stroke="#2C2C2E" stroke-width="1"/>')
-            y += 14
-            continue
-        info_lines.append(
-            f'<text x="416" y="{y}" class="key">{escape(k)}</text>'
-            f'<text x="510" y="{y}" class="val">{escape(v)}</text>'
-        )
-        y += 22
-
-    swatches = ["#1C1C1E", "#C83E5B", "#F0C4D1", "#8BBCE8", "#5E5CE6", "#64D2FF", "#30D158", "#F5F5F7"]
-    swatch_rects = "".join(
-        f'<rect x="{416 + i * 26}" y="{y + 6}" width="18" height="10" rx="3" fill="{c}"/>'
-        for i, c in enumerate(swatches)
-    )
-
-    chibi_svg = render_chibi_svg()
-
-    return f"""<svg width="900" height="404" viewBox="0 0 900 404" fill="none" xmlns="http://www.w3.org/2000/svg">
+    return f"""<svg width="448" height="252" viewBox="0 0 448 252" fill="none" xmlns="http://www.w3.org/2000/svg">
   <style>
-    .ascii {{ font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }}
-    .bar {{ font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; font-size: 12px; font-weight: 500; fill: #8E8E93; }}
-    .prompt {{ font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #F5F5F7; }}
-    .prompt-acc {{ fill: #F0C4D1; }}
-    .key {{ font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 12.5px; font-weight: 600; fill: #F0C4D1; }}
-    .val {{ font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 400; fill: #E5E5EA; }}
-    .dim {{ font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 11px; fill: #636366; }}
+    .name {{
+      font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+      font-size: 27px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      fill: #F4F4F5;
+    }}
+    .handle {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      fill: #8B949E;
+    }}
+    .meta {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      fill: #A1A1AA;
+    }}
+    .label {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      fill: #71717A;
+    }}
+    .metric-big {{
+      font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+      font-size: 18px;
+      font-weight: 400;
+      fill: #F4F4F5;
+    }}
+    .metric-unit {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      fill: #71717A;
+    }}
+    .axis {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      fill: #71717A;
+    }}
+    .repo-name {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      fill: #F4F4F5;
+    }}
+    .repo-lang {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      fill: #A1A1AA;
+    }}
+    .repo-date {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      fill: #71717A;
+    }}
+    .legend-name {{
+      font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      fill: #D4D4D8;
+    }}
+    .legend-pct {{ fill: #71717A; }}
+    .rule {{ stroke: #27272A; stroke-width: 1; }}
+    .t4 {{ fill: #F4F4F5; }}
+    .t3 {{ fill: #A1A1AA; }}
+    .t2 {{ fill: #71717A; }}
+    .t1 {{ fill: #52525B; }}
+    .t0 {{ fill: #30363D; }}
 
-    @keyframes blinkCursor {{ 0%, 49% {{ opacity: 1; }} 50%, 100% {{ opacity: 0; }} }}
-    .cursor {{ animation: blinkCursor 1.1s steps(1) infinite; }}
-
-    @keyframes eyesOpen {{ 0%, 92% {{ opacity: 1; }} 93%, 98% {{ opacity: 0; }} 99%, 100% {{ opacity: 1; }} }}
-    @keyframes eyesClosed {{ 0%, 92% {{ opacity: 0; }} 93%, 98% {{ opacity: 1; }} 99%, 100% {{ opacity: 0; }} }}
-    .eyes-open {{ animation: eyesOpen 4.2s steps(1) infinite; }}
-    .eyes-blink {{ opacity: 0; animation: eyesClosed 4.2s steps(1) infinite; }}
+    @media (prefers-color-scheme: light) {{
+      .name, .metric-big, .repo-name {{ fill: #18181B; }}
+      .legend-name {{ fill: #3F3F46; }}
+      .handle, .meta, .repo-lang {{ fill: #52525B; }}
+      .label, .metric-unit, .axis, .repo-date, .legend-pct {{ fill: #71717A; }}
+      .rule {{ stroke: #E4E4E7; }}
+      .t4 {{ fill: #18181B; }}
+      .t3 {{ fill: #52525B; }}
+      .t2 {{ fill: #71717A; }}
+      .t1 {{ fill: #A1A1AA; }}
+      .t0 {{ fill: #D4D4D8; }}
+    }}
   </style>
 
-  <!-- Apple Dark Window -->
-  <rect x="1" y="1" width="898" height="402" rx="18" fill="#111113" stroke="#2C2C2E" stroke-width="1.2"/>
+  <!-- Identity -->
+  <text x="14" y="23" class="name">Andy Sarne</text>
+  <text x="434" y="22" text-anchor="end" class="handle">@Auvryy</text>
+  <text x="14" y="40" class="meta">BSIT · LSPU · Arch Linux · Neovim</text>
+  <text x="434" y="40" text-anchor="end" class="repo-date">{repos_count} repos</text>
 
-  <!-- Top Window Bar -->
-  <path d="M2 19 C2 9.6 9.6 2 19 2 H881 C890.4 2 898 9.6 898 19 V42 H2 Z" fill="#1C1C1E"/>
-  <line x1="2" y1="42" x2="898" y2="42" stroke="#2C2C2E" stroke-width="1"/>
+  <line x1="14" y1="52" x2="434" y2="52" class="rule"/>
 
-  <!-- Traffic Lights -->
-  <circle cx="24" cy="22" r="5.5" fill="#FF5F57"/>
-  <circle cx="42" cy="22" r="5.5" fill="#FEBC2E"/>
-  <circle cx="60" cy="22" r="5.5" fill="#28C840"/>
+  <!-- 16-Week Cadence -->
+  <text x="14" y="70" class="label">ACTIVITY · 16W</text>
+  <text x="434" y="71" text-anchor="end"><tspan class="metric-big">{contribs_fmt}</tspan><tspan class="metric-unit" dx="4">{escape(stats['contrib_label'])}</tspan></text>
 
-  <!-- Dynamic-Island-style Title Pill -->
-  <rect x="348" y="10" width="204" height="24" rx="12" fill="#0B0B0D" stroke="#2C2C2E" stroke-width="0.8"/>
-  <text x="450" y="26" text-anchor="middle" class="bar">auvryy@arch — fastfetch</text>
+  <g>
+    {bars_svg}
+  </g>
+  <line x1="14" y1="117" x2="434" y2="117" class="rule"/>
+  <text x="14" y="128" class="axis">16W</text>
+  <text x="434" y="128" text-anchor="end" class="axis">NOW</text>
 
-  <!-- Right Status -->
-  <text x="876" y="26" text-anchor="end" class="dim">synced {escape(stats['updated'])}</text>
+  <!-- Recent Public Repos -->
+  <text x="14" y="148" class="label">RECENT</text>
+  <g>
+    {recent_svg}
+  </g>
 
-  <!-- Left: Cute Evernight Chibi ASCII -->
-  <rect x="18" y="54" width="376" height="332" rx="12" fill="#0B0B0D" stroke="#232326" stroke-width="1"/>
-  {chibi_svg}
-
-  <!-- Right: Fastfetch Header + Info -->
-  <text x="416" y="76" class="prompt">auvryy<tspan class="prompt-acc">@</tspan>archlinux</text>
-  <line x1="416" y1="86" x2="862" y2="86" stroke="#2C2C2E" stroke-width="1"/>
-
-  {"".join(info_lines)}
-
-  <!-- Color Swatches -->
-  {swatch_rects}
-
-  <!-- Prompt + Blinking Cursor -->
-  <text x="416" y="382" class="dim">~ $ <tspan fill="#E5E5EA">nvim .</tspan></text>
-  <rect x="490" y="371" width="7" height="13" rx="1" fill="#F0C4D1" class="cursor"/>
+  <!-- Language Bar -->
+  <line x1="14" y1="214" x2="434" y2="214" class="rule"/>
+  <g>
+    {lang_bar_svg}
+  </g>
+  <g>
+    {lang_legend_svg}
+  </g>
 </svg>
 """
 
@@ -208,7 +466,7 @@ def main():
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         f.write(svg)
-    print(f"Generated {OUT_PATH} ({len(svg) // 1024} KB) for {USERNAME}")
+    print(f"Generated {OUT_PATH} ({len(svg)} bytes) for {USERNAME}")
 
 
 if __name__ == "__main__":
