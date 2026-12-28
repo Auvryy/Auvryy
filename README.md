@@ -1,10 +1,11 @@
 <div align="center">
 
-<a href="https://auvryy.github.io/auvry/"><img src="./assets/portfolio-reel.gif" alt="Auvry portfolio reel" width="48%" /></a>&nbsp;&nbsp;<img src="./assets/hero-ascii.svg" alt="Auvryy live activity" width="48%" />
+<a href="https://portfolio.auvry.me"><img src="./assets/portfolio-reel.gif" alt="Auvry portfolio reel" width="48%" /></a>&nbsp;&nbsp;<img src="./assets/hero-ascii.svg" alt="Auvryy live activity" width="48%" />
 
 <br />
 
-<a href="https://auvryy.github.io/auvry/"><img src="https://img.shields.io/badge/Portfolio-1C1C1E?style=for-the-badge&logo=githubpages&logoColor=F5F5F7" alt="Portfolio" /></a>
+<a href="https://portfolio.auvry.me"><img src="https://img.shields.io/badge/Portfolio-1C1C1E?style=for-the-badge&logoColor=F5F5F7" alt="Portfolio" /></a>
+<a href="https://blogs.auvry.me"><img src="https://img.shields.io/badge/Blog-1C1C1E?style=for-the-badge&logoColor=F5F5F7" alt="Blog" /></a>
 <a href="https://linkedin.com/in/andy-sarne"><img src="https://img.shields.io/badge/LinkedIn-1C1C1E?style=for-the-badge&logoColor=F5F5F7" alt="LinkedIn" /></a>
 <a href="mailto:sarneandy6@gmail.com"><img src="https://img.shields.io/badge/Email-1C1C1E?style=for-the-badge&logo=gmail&logoColor=F0C4D1" alt="Email" /></a>
 
@@ -47,6 +48,16 @@
 ### Featured Projects
 
 <table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://portfolio.auvry.me">Auvry</a></strong> &nbsp;<code>Three.js · React · TypeScript</code><br />
+      Interactive 3D portfolio told as a roll of 35mm film and a desk of video tapes. (<a href="https://github.com/Auvryy/auvry">source</a>)
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://blogs.auvry.me">Sarne</a></strong> &nbsp;<code>Astro · Svelte · SQLite</code><br />
+      Personal blog and Admin Studio for project notes, demos, and write-ups. (<a href="https://github.com/Auvryy/Sarne.">source</a>)
+    </td>
+  </tr>
   <tr>
     <td width="50%" valign="top">
       <strong><a href="https://github.com/Auvryy/snarx">snarx</a></strong> &nbsp;<code>TypeScript · WASM · Linux</code><br />
