@@ -40,7 +40,7 @@
 ### Tech Stack
 
 <div align="center">
-  <img src="https://skillicons.dev/icons?i=ts,js,react,nextjs,svelte,tailwind,vite,nodejs,supabase,rust,php,laravel,flutter,dart,python,arch,neovim,git&theme=dark&perline=9" alt="Tech Stack" height="104" />
+  <img src="https://skillicons.dev/icons?i=ts,js,react,nextjs,svelte,astro,threejs,tailwind,vite,nodejs,rust,wasm,php,laravel,flutter,dart,python,vitest,supabase,postgres,sqlite,docker,cloudflare,pnpm,arch,neovim,git&theme=dark&perline=9" alt="Tech Stack" height="160" />
 </div>
 
 <br />
